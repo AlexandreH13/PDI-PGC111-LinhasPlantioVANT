@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Morfologia passo a passo</title>
+<style>
+  :root {
+    --navy: #1F3864; --azul: #2E75B6; --claro: #8FAADC; --borda: #D6E2F0; --card: #F7F9FC;
+    --texto: #333a44; --mudo: #6b7380; --fundo: #ffffff;
+    --verde: #2E9E44; --vermelho: #C0392B; --ambar: #F2A100; --novo: #2E75B6;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--fundo); color: var(--texto);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; font-size: 15px; }
+  .pagina { max-width: 1280px; margin: 0 auto; padding: 14px 20px 24px; }
+  header { display: flex; align-items: flex-end; gap: 16px; border-bottom: 1px solid var(--claro); padding-bottom: 8px; }
+  header .barra { width: 6px; height: 34px; background: var(--azul); flex: none; }
+  h1 { font-family: "Times New Roman", Times, Georgia, serif; font-weight: 400; color: var(--navy);
+    font-size: 28px; margin: 0; line-height: 1.1; }
+  header .sub { margin-left: auto; color: var(--mudo); font-size: 13px; text-align: right; }
+
+  .etapas { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 10px; align-items: stretch; }
+  .grupo { display: flex; gap: 4px; align-items: center; padding: 4px; border: 1px solid var(--borda); border-radius: 8px; background: var(--card); }
+  .grupo .rot { font-family: "Times New Roman", Times, serif; color: var(--navy); font-size: 17px; padding: 0 8px 0 6px; }
+  .grupo .rot small { display: block; font-family: system-ui, sans-serif; font-size: 11px; color: var(--mudo); }
+  button { font: inherit; cursor: pointer; border-radius: 6px; border: 1px solid var(--borda); background: #fff;
+    color: var(--texto); padding: 6px 10px; }
+  button:hover { border-color: var(--azul); }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; }
+  .etapa { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.15; }
+  .etapa b { font-weight: 600; font-size: 14px; }
+  .etapa span { font-size: 11px; color: var(--mudo); }
+  .etapa.ativa { background: var(--navy); border-color: var(--navy); color: #fff; }
+  .etapa.ativa span { color: #d5def0; }
+  .etapa.feita::after { content: "✓"; position: absolute; }
+  .seta { color: var(--claro); font-size: 18px; padding: 0 2px; }
+  .resumo-btn { align-self: center; margin-left: auto; }
+  .resumo-btn.ativa { background: var(--navy); color: #fff; border-color: var(--navy); }
+
+  .elemento-escolha { display: flex; gap: 4px; }
+  .elemento-escolha button { padding: 3px 8px; font-size: 12px; }
+  .elemento-escolha button.sel { background: var(--azul); border-color: var(--azul); color: #fff; }
+
+  .principal { display: grid; grid-template-columns: auto auto minmax(260px, 1fr); gap: 18px; align-items: start; }
+  .painel h2 { font-family: "Times New Roman", Times, serif; font-weight: 400; color: var(--navy); font-size: 19px; margin: 0 0 6px; }
+  .painel h2 small { font-family: system-ui, sans-serif; font-size: 12px; color: var(--mudo); margin-left: 6px; }
+  canvas { display: block; border: 1px solid var(--borda); image-rendering: pixelated; }
+  .lado { display: flex; flex-direction: column; gap: 12px; }
+  .cartao { background: var(--card); border: 1px solid var(--borda); border-left: 4px solid var(--navy); padding: 10px 12px; border-radius: 4px; }
+  .cartao h3 { margin: 0 0 6px; font-family: "Times New Roman", Times, serif; font-weight: 400; color: var(--navy); font-size: 18px; }
+  .regra { font-size: 14px; line-height: 1.4; }
+  .regra code { background: #e8eef7; padding: 1px 4px; border-radius: 3px; font-size: 13px; }
+  .veredito { margin-top: 8px; font-size: 15px; line-height: 1.4; min-height: 3em; }
+  .veredito .sim { color: var(--verde); font-weight: 600; }
+  .veredito .nao { color: var(--vermelho); font-weight: 600; }
+  #vizinhanca { margin-top: 6px; border: none; }
+  .contadores { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center; }
+  .contadores div { background: #fff; border: 1px solid var(--borda); border-radius: 4px; padding: 6px 2px; }
+  .contadores b { display: block; font-size: 20px; color: var(--navy); font-variant-numeric: tabular-nums; }
+  .contadores span { font-size: 11px; color: var(--mudo); }
+
+  .controles { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+  .controles .play { background: var(--navy); color: #fff; border-color: var(--navy); min-width: 92px; }
+  .controles .play:disabled { background: var(--claro); border-color: var(--claro); cursor: default; }
+  .controles label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--mudo); }
+  .controles input[type=range] { width: 150px; accent-color: var(--azul); }
+  .controles .sep { width: 1px; height: 24px; background: var(--borda); margin: 0 4px; }
+  .legenda { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--mudo); margin-top: 8px; }
+  .legenda i { display: inline-block; width: 12px; height: 12px; border: 1px solid #999; vertical-align: -2px; margin-right: 4px; }
+
+  .final { padding: 10px 12px; line-height: 1.4; border-radius: 4px; background: #eef4fb; border: 1px solid var(--borda); font-size: 14px; display: none; }
+  .final.visivel { display: block; }
+
+  #vistaResumo { display: none; }
+  #vistaResumo.visivel { display: block; }
+  .grade-resumo { display: grid; grid-template-columns: repeat(4, auto); gap: 18px; justify-content: start; margin-top: 4px; }
+  .grade-resumo figure { margin: 0; }
+  .grade-resumo figcaption { font-size: 13px; color: var(--texto); margin-top: 6px; max-width: 230px; line-height: 1.35; }
+  .grade-resumo figcaption b { color: var(--navy); font-family: "Times New Roman", Times, serif; font-size: 17px; font-weight: 400; display: block; }
+  .nota { font-size: 12px; color: var(--mudo); margin-top: 14px; line-height: 1.45; }
+
+  @media (max-width: 980px) {
+    .principal { grid-template-columns: 1fr; }
+    .grade-resumo { grid-template-columns: repeat(2, auto); }
+    header { flex-wrap: wrap; } header .sub { margin-left: 0; text-align: left; }
+  }
+</style>
+</head>
+<body>
+<div class="pagina">
+  <header>
+    <div class="barra"></div>
+    <h1>Morfologia passo a passo: limpar e consolidar as linhas</h1>
+    <div class="sub" id="origem"></div>
+  </header>
+
+  <nav class="etapas" aria-label="Etapas">
+    <div class="grupo">
+      <div class="rot">Abertura<small>limpa o ruído</small></div>
+      <button class="etapa" data-etapa="0"><b>1. Erosão</b><span>disco 3 × 3</span></button>
+      <span class="seta">→</span>
+      <button class="etapa" data-etapa="1"><b>2. Dilatação</b><span>disco 3 × 3</span></button>
+    </div>
+    <div class="grupo">
+      <div class="rot">Fechamento<small>consolida as linhas</small></div>
+      <button class="etapa" data-etapa="2"><b>3. Dilatação</b><span class="nomeF">vertical 1 × 9</span></button>
+      <span class="seta">→</span>
+      <button class="etapa" data-etapa="3"><b>4. Erosão</b><span class="nomeF">vertical 1 × 9</span></button>
+      <div class="elemento-escolha" role="group" aria-label="Elemento do fechamento">
+        <button data-elem="vertical9" class="sel">vertical 1 × 9</button>
+        <button data-elem="disco13">disco 13 × 13</button>
+      </div>
+    </div>
+    <button class="resumo-btn" id="btnResumo">Resultado lado a lado</button>
+  </nav>
+
+  <section id="vistaPasso">
+    <div class="principal">
+      <div class="painel">
+        <h2 id="tituloEntrada">Entrada</h2>
+        <canvas id="cvEntrada"></canvas>
+      </div>
+      <div class="painel">
+        <h2 id="tituloSaida">Saída</h2>
+        <canvas id="cvSaida"></canvas>
+      </div>
+      <div class="lado">
+        <div class="cartao">
+          <h3 id="tituloRegra">Regra</h3>
+          <div class="regra" id="textoRegra"></div>
+          <canvas id="vizinhanca" width="10" height="10"></canvas>
+          <div class="veredito" id="veredito" aria-live="polite"></div>
+        </div>
+        <div class="contadores">
+          <div><b id="cProcessados">0</b><span>pixels visitados</span></div>
+          <div><b id="cBrancos">0</b><span>brancos na saída</span></div>
+          <div><b id="cMudados">0</b><span>mudaram</span></div>
+        </div>
+        <div class="final" id="final"></div>
+      </div>
+    </div>
+
+    <div class="controles">
+      <button class="play" id="btnPlay">▶ Animar</button>
+      <button id="btnPasso" title="Avança um pixel (tecla →)">Próximo pixel</button>
+      <button id="btnLinha" title="Avança uma linha da imagem">Próxima linha</button>
+      <button id="btnFim">Ir ao fim</button>
+      <button id="btnRecomecar">Recomeçar</button>
+      <span class="sep"></span>
+      <label>Velocidade <input type="range" id="velocidade" min="0" max="100" value="45"></label>
+      <span class="sep"></span>
+      <label><input type="checkbox" id="chkFoto"> foto por baixo</label>
+      <label><input type="checkbox" id="chkMudancas" checked> destacar mudanças</label>
+    </div>
+    <div class="legenda" id="legenda"></div>
+  </section>
+
+  <section id="vistaResumo">
+    <div class="grade-resumo" id="gradeResumo"></div>
+    <p class="nota">As quatro imagens usam o mesmo trecho da máscara. A abertura apaga as manchas menores que o disco de 3 px. O fechamento
+      com o elemento vertical emenda as plantas de cada linha sem crescer para os lados; o disco de 13 px cresce em todas as direções
+      e une a linha às plantas vizinhas, o que funde linhas que estão a ~20 px uma da outra.</p>
+  </section>
+
+  <p class="nota" id="notaFinal"></p>
+</div>
+
+<script id="dados" type="application/json">{"origem":{"imagem":218,"y":404,"x":494,"altura":60,"largura":44,"mascara":"ExG + Otsu"},"mascara":["00000000000000000000010000000000000000000111","10000000000000000001111100000000000000000010","00000000000000000011111110000000000000000011","00000000000000000011111110000000000000001111","00000000000000000001111100000000000001011111","00000000000000000000011100000000000000001111","00000000000000000000011110000000000000001111","00000000000000000000001110000000000000000111","00000000000000000000001110000000000000000001","00000000000000000001111000000000000000000000","00000000000000000011111110000000000000000000","00000000000000000001111111000000000000000000","00000000000000000011111111000000000000000000","00000000000000000011111110000000000000000000","00000000000000000011111100000000000000110000","00000000000000000011111100000000000000110000","00000000000000000011111100000000000000010000","00000000000000000011111100000000000000000000","00000000000000000000111100000000000000000000","00000000000000000000111000000000000000000000","00000000000000000000111100000000000000000000","00000000000000000000111110000000000000000000","00000000000000000000111110000000000000000000","00000000000000000000011110000000000000000000","00000000000000000001111110000000000000000000","00000000000000000001111111000000000000000000","00000000000000000001111111000000001000000000","00000000000000000001111111000000011100000000","00000000000000000001111111110000011100000000","00000000000000000000111111110000011111000000","00000000100000000000111111100000011110000000","00000001111000000000010111000000000000000000","10000000111000000000000000000000001100000000","01000000111000000000000000000000001100000111","00000000110000000000000000000000000100000111","00000001100000000000000000000000000000000011","00000000100000000000001110000000000000000000","00000000000000000000011110000000000000000000","00000000000000000000111110000000000000000000","00000000000000000000111111100000000000000000","00110000000000000000111111110000000000000000","00110000000000000000111111110000000000000000","00011000000000000000111111000000000000000011","00001000000000000010111111000000000000000011","00000000000000000000111110000000000000000011","00000000000000000001111111000000000000000001","00000100000000000000111111000000000000000000","00000100000000000000111111100000000000000000","00000000000000000000111111100000000000000000","00000000000000000001111111110000000000000001","00000000000011000000111111110000000000000000","00000000000111100000000000100000000000000000","00000000000111110000000000000000000000000000","00000000000001100011000000000000000000000000","10000000000000000001011100000000000000000000","11000000000000000000001000000000000000000000","11000000000000000000000000000000000000000000","01000000000000000000000000000000000000000000","00000000000000000000000000000010000000000000","00000000000000000000000000000010000000000000"],"kernels":{"disco3":[[0,1,0],[1,1,1],[0,1,0]],"vertical9":[[1],[1],[1],[1],[1],[1],[1],[1],[1]],"disco13":[[0,0,0,0,0,0,1,0,0,0,0,0,0],[0,0,0,1,1,1,1,1,1,1,0,0,0],[0,0,1,1,1,1,1,1,1,1,1,0,0],[0,1,1,1,1,1,1,1,1,1,1,1,0],[1,1,1,1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1,1,1,1],[0,1,1,1,1,1,1,1,1,1,1,1,0],[0,0,1,1,1,1,1,1,1,1,1,0,0],[0,0,0,1,1,1,1,1,1,1,0,0,0],[0,0,0,0,0,0,1,0,0,0,0,0,0]]},"rgb_png":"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"}</script>
+<script id="nucleo">
+// ---------- núcleo: as operações morfológicas (mesma convenção do OpenCV) ----------
+// Pixels fora da imagem não influenciam: na erosão, contam como "branco"; na dilatação, como "preto".
+function valorNoPixel(img, ker, y, x, op) {
+  const H = img.length, W = img[0].length, kh = ker.length, kw = ker[0].length;
+  const ay = Math.floor(kh / 2), ax = Math.floor(kw / 2);
+  let sob = 0, brancos = 0;
+  for (let i = 0; i < kh; i++) for (let j = 0; j < kw; j++) {
+    if (!ker[i][j]) continue;
+    const yy = y + i - ay, xx = x + j - ax;
+    if (yy < 0 || yy >= H || xx < 0 || xx >= W) continue;
+    sob++; if (img[yy][xx]) brancos++;
+  }
+  const resultado = op === "erode" ? (brancos === sob ? 1 : 0) : (brancos > 0 ? 1 : 0);
+  return { resultado, sob, brancos };
+}
+function aplicar(img, ker, op) {
+  return img.map((linha, y) => linha.map((_, x) => valorNoPixel(img, ker, y, x, op).resultado));
+}
+</script>
+<script>
+(function () {
+  const D = JSON.parse(document.getElementById("dados").textContent);
+  const MASCARA = D.mascara.map(s => Array.from(s, c => c === "1" ? 1 : 0));
+  const H = MASCARA.length, W = MASCARA[0].length;
+  const K = D.kernels;
+  const NOMES = { disco3: "disco 3 × 3", vertical9: "vertical 1 × 9", disco13: "disco 13 × 13" };
+  const CSS = getComputedStyle(document.documentElement);
+  const cor = n => CSS.getPropertyValue(n).trim();
+
+  document.getElementById("origem").innerHTML =
+    `Imagem ${D.origem.imagem} · trecho de ${W} × ${H} px (y ${D.origem.y}, x ${D.origem.x}) · máscara ${D.origem.mascara}`;
+
+  const foto = new Image();
+  foto.src = "data:image/png;base64," + D.rgb_png;
+  foto.onload = () => desenharTudo();
+
+  // ---------- estado ----------
+  let elemF = "vertical9";
+  let etapaAtual = 0;
+  let pos = 0;                 // quantos pixels já foram visitados na etapa atual
+  let rodando = false, ultimoTempo = 0, acumulado = 0;
+  let etapas = [];
+
+  function montarEtapas() {
+    const ero1 = aplicar(MASCARA, K.disco3, "erode");
+    const abertura = aplicar(ero1, K.disco3, "dilate");
+    const dil2 = aplicar(abertura, K[elemF], "dilate");
+    const fech = aplicar(dil2, K[elemF], "erode");
+    etapas = [
+      { op: "erode", k: "disco3", entrada: MASCARA, saida: ero1, grupo: "Abertura", nomeEntrada: "Máscara " + D.origem.mascara, nomeSaida: "Depois da erosão" },
+      { op: "dilate", k: "disco3", entrada: ero1, saida: abertura, grupo: "Abertura", nomeEntrada: "Depois da erosão", nomeSaida: "Abertura (limpa)" },
+      { op: "dilate", k: elemF, entrada: abertura, saida: dil2, grupo: "Fechamento", nomeEntrada: "Abertura (limpa)", nomeSaida: "Depois da dilatação" },
+      { op: "erode", k: elemF, entrada: dil2, saida: fech, grupo: "Fechamento", nomeEntrada: "Depois da dilatação", nomeSaida: "Fechamento (consolidada)" },
+    ];
+    return { ero1, abertura, dil2, fech };
+  }
+  montarEtapas();
+
+  // ---------- tamanhos ----------
+  const cvE = document.getElementById("cvEntrada"), cvS = document.getElementById("cvSaida");
+  const cvV = document.getElementById("vizinhanca");
+  let cel = 9;
+  function dimensionar() {
+    const largLivre = Math.min(window.innerWidth, 1280) - 40;
+    const porLarg = window.innerWidth > 980 ? (largLivre - 300 - 36) / (2 * W) : (largLivre) / W;
+    const porAlt = (window.innerHeight - 250) / H;
+    cel = Math.max(4, Math.min(12, Math.floor(Math.min(porLarg, porAlt))));
+    const dpr = window.devicePixelRatio || 1;
+    for (const c of [cvE, cvS]) {
+      c.width = W * cel * dpr; c.height = H * cel * dpr;
+      c.style.width = W * cel + "px"; c.style.height = H * cel + "px";
+      c.getContext("2d").setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    desenharTudo();
+  }
+
+  // ---------- desenho ----------
+  const verFoto = () => document.getElementById("chkFoto").checked;
+  const verMud = () => document.getElementById("chkMudancas").checked;
+
+  function pintarImagem(ctx, img, opts = {}) {
+    const c = cel;
+    ctx.clearRect(0, 0, W * c, H * c);
+    if (verFoto() && foto.complete) {
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(foto, 0, 0, W * c, H * c);
+    } else {
+      ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W * c, H * c);
+    }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const idx = y * W + x;
+      if (opts.limite !== undefined && idx >= opts.limite) {
+        ctx.fillStyle = "#dfe5ee"; ctx.fillRect(x * c, y * c, c, c);
+        continue;
+      }
+      const v = img[y][x];
+      if (opts.antes && verMud() && opts.antes[y][x] !== v) {
+        ctx.fillStyle = v ? cor("--novo") : cor("--vermelho");
+        ctx.fillRect(x * c, y * c, c, c);
+        continue;
+      }
+      if (verFoto()) {
+        ctx.fillStyle = v ? "rgba(255,255,255,0.78)" : "rgba(0,0,0,0.30)";
+        ctx.fillRect(x * c, y * c, c, c);
+      } else if (v) {
+        ctx.fillStyle = "#fff"; ctx.fillRect(x * c, y * c, c, c);
+      }
+    }
+    if (c >= 7) {   // grade fina
+      ctx.strokeStyle = "rgba(128,128,128,0.18)"; ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let x = 1; x < W; x++) { ctx.moveTo(x * c + 0.5, 0); ctx.lineTo(x * c + 0.5, H * c); }
+      for (let y = 1; y < H; y++) { ctx.moveTo(0, y * c + 0.5); ctx.lineTo(W * c, y * c + 0.5); }
+      ctx.stroke();
+    }
+  }
+
+  function desenharElemento(ctx, e, y, x) {
+    const ker = K[e.k], kh = ker.length, kw = ker[0].length, ay = kh >> 1, ax = kw >> 1, c = cel;
+    for (let i = 0; i < kh; i++) for (let j = 0; j < kw; j++) {
+      if (!ker[i][j]) continue;
+      const yy = y + i - ay, xx = x + j - ax;
+      if (yy < 0 || yy >= H || xx < 0 || xx >= W) continue;
+      ctx.fillStyle = e.entrada[yy][xx] ? "rgba(46,158,68,0.55)" : "rgba(192,57,43,0.55)";
+      ctx.fillRect(xx * c, yy * c, c, c);
+    }
+    // contorno do elemento
+    ctx.strokeStyle = cor("--ambar"); ctx.lineWidth = 2;
+    for (let i = 0; i < kh; i++) for (let j = 0; j < kw; j++) {
+      if (!ker[i][j]) continue;
+      const yy = y + i - ay, xx = x + j - ax, px = xx * c, py = yy * c;
+      const vazio = (a, b) => a < 0 || a >= kh || b < 0 || b >= kw || !ker[a][b];
+      ctx.beginPath();
+      if (vazio(i - 1, j)) { ctx.moveTo(px, py); ctx.lineTo(px + c, py); }
+      if (vazio(i + 1, j)) { ctx.moveTo(px, py + c); ctx.lineTo(px + c, py + c); }
+      if (vazio(i, j - 1)) { ctx.moveTo(px, py); ctx.lineTo(px, py + c); }
+      if (vazio(i, j + 1)) { ctx.moveTo(px + c, py); ctx.lineTo(px + c, py + c); }
+      ctx.stroke();
+    }
+    ctx.strokeStyle = cor("--navy"); ctx.lineWidth = 2.5;
+    ctx.strokeRect(x * c + 1, y * c + 1, c - 2, c - 2);
+  }
+
+  function desenharVizinhanca(e, y, x, info) {
+    const ker = K[e.k], kh = ker.length, kw = ker[0].length, ay = kh >> 1, ax = kw >> 1;
+    const lado = Math.max(9, Math.min(18, Math.floor(260 / Math.max(kh, kw))));
+    const dpr = window.devicePixelRatio || 1;
+    cvV.width = kw * lado * dpr; cvV.height = kh * lado * dpr;
+    cvV.style.width = kw * lado + "px"; cvV.style.height = kh * lado + "px";
+    const ctx = cvV.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, kw * lado, kh * lado);
+    for (let i = 0; i < kh; i++) for (let j = 0; j < kw; j++) {
+      const yy = y + i - ay, xx = x + j - ax, px = j * lado, py = i * lado;
+      const fora = yy < 0 || yy >= H || xx < 0 || xx >= W;
+      if (!ker[i][j]) { ctx.fillStyle = "#eef1f5"; ctx.fillRect(px, py, lado, lado); continue; }
+      if (fora) {
+        ctx.fillStyle = "#fff"; ctx.fillRect(px, py, lado, lado);
+        ctx.strokeStyle = "#b9c2cf"; ctx.beginPath(); ctx.moveTo(px, py + lado); ctx.lineTo(px + lado, py); ctx.stroke();
+      } else {
+        ctx.fillStyle = e.entrada[yy][xx] ? "#fff" : "#000"; ctx.fillRect(px, py, lado, lado);
+      }
+      ctx.strokeStyle = cor("--ambar"); ctx.lineWidth = 1.5; ctx.strokeRect(px + 0.75, py + 0.75, lado - 1.5, lado - 1.5);
+    }
+    ctx.strokeStyle = cor("--navy"); ctx.lineWidth = 2.5; ctx.strokeRect(ax * lado + 1.25, ay * lado + 1.25, lado - 2.5, lado - 2.5);
+
+    const v = document.getElementById("veredito");
+    const n = info.sob, b = info.brancos;
+    if (e.op === "erode") {
+      v.innerHTML = `Pixel (${x}, ${y}): <b>${b} de ${n}</b> pixels sob o elemento são brancos. ` +
+        (info.resultado ? `<span class="sim">Todos brancos → fica branco.</span>` : `<span class="nao">Algum é preto → fica preto.</span>`);
+    } else {
+      v.innerHTML = `Pixel (${x}, ${y}): <b>${b} de ${n}</b> pixels sob o elemento são brancos. ` +
+        (info.resultado ? `<span class="sim">Algum é branco → fica branco.</span>` : `<span class="nao">Nenhum é branco → fica preto.</span>`);
+    }
+  }
+
+  function textoRegra(e) {
+    const nome = NOMES[e.k];
+    if (e.op === "erode") return `<b>Erosão</b> com o ${nome}: o elemento é centrado em cada pixel. O pixel só continua <b>branco</b> se <b>todos</b> os pixels sob o elemento forem brancos. Encolhe os objetos e apaga os menores que o elemento.`;
+    return `<b>Dilatação</b> com o ${nome}: o elemento é centrado em cada pixel. O pixel fica <b>branco</b> se <b>algum</b> pixel sob o elemento for branco. Engorda os objetos e fecha vãos menores que o elemento.`;
+  }
+
+  function contar(img, limite) {
+    let brancos = 0;
+    for (let i = 0; i < limite; i++) brancos += img[Math.floor(i / W)][i % W];
+    return brancos;
+  }
+
+  function desenharTudo() {
+    if (!etapas.length) return;
+    const e = etapas[etapaAtual];
+    const total = W * H;
+    const p = Math.min(pos, total);
+    document.getElementById("tituloEntrada").innerHTML = `Entrada <small>${e.nomeEntrada}</small>`;
+    document.getElementById("tituloSaida").innerHTML = `Saída <small>${e.nomeSaida}</small>`;
+    document.getElementById("tituloRegra").textContent = `${e.grupo}: passo ${etapaAtual % 2 + 1} de 2`;
+    document.getElementById("textoRegra").innerHTML = textoRegra(e);
+
+    const ctxE = cvE.getContext("2d"), ctxS = cvS.getContext("2d");
+    pintarImagem(ctxE, e.entrada);
+    pintarImagem(ctxS, e.saida, { limite: p, antes: e.entrada });
+
+    cvV.style.display = p < total ? "" : "none";
+    if (p < total) {
+      const atual = p, y = Math.floor(atual / W), x = atual % W;
+      desenharElemento(ctxE, e, y, x);
+      ctxS.strokeStyle = cor("--ambar"); ctxS.lineWidth = 2.5; ctxS.strokeRect(x * cel + 1, y * cel + 1, cel - 2, cel - 2);
+      desenharVizinhanca(e, y, x, valorNoPixel(e.entrada, K[e.k], y, x, e.op));
+    } else {
+      document.getElementById("veredito").innerHTML = "Etapa concluída: todos os pixels foram visitados.";
+    }
+
+    let mudados = 0;
+    for (let i = 0; i < p; i++) { const y = Math.floor(i / W), x = i % W; if (e.saida[y][x] !== e.entrada[y][x]) mudados++; }
+    document.getElementById("cProcessados").textContent = `${p} / ${total}`;
+    document.getElementById("cBrancos").textContent = contar(e.saida, p);
+    document.getElementById("cMudados").textContent = mudados;
+
+    document.querySelectorAll(".etapa").forEach(b => b.classList.toggle("ativa", +b.dataset.etapa === etapaAtual && !vendoResumo));
+    const bp = document.getElementById("btnPlay");
+    bp.textContent = rodando ? "❚❚ Pausar" : (p >= total ? (etapaAtual < 3 ? "▶ Próxima etapa" : "✓ Concluído") : "▶ Animar");
+    bp.disabled = !rodando && p >= total && etapaAtual === 3;
+
+    const fim = document.getElementById("final");
+    if (p >= total) {
+      fim.classList.add("visivel");
+      fim.innerHTML = mensagemFinal(etapaAtual);
+    } else fim.classList.remove("visivel");
+
+    document.getElementById("legenda").innerHTML =
+      `<span><i style="background:#fff"></i>planta (branco)</span><span><i style="background:#000"></i>solo (preto)</span>` +
+      `<span><i style="background:#dfe5ee"></i>ainda não calculado</span>` +
+      `<span><i style="background:rgba(46,158,68,.55)"></i>sob o elemento: branco</span><span><i style="background:rgba(192,57,43,.55)"></i>sob o elemento: preto</span>` +
+      (verMud() ? `<span><i style="background:${cor("--vermelho")}"></i>apagado nesta etapa</span><span><i style="background:${cor("--novo")}"></i>preenchido nesta etapa</span>` : "");
+  }
+
+  function brancos(img) { return img.reduce((s, l) => s + l.reduce((a, b) => a + b, 0), 0); }
+  function mensagemFinal(i) {
+    const e = etapas[i], d = brancos(e.saida) - brancos(e.entrada);
+    const sinal = d >= 0 ? `+${d}` : `${d}`;
+    if (i === 0) return `<b>Erosão concluída</b> (${sinal} pixels): as manchas pequenas sumiram, mas as plantas também encolheram. A dilatação a seguir devolve o tamanho às plantas.`;
+    if (i === 1) {
+      const rem = brancos(MASCARA) - brancos(e.saida);
+      return `<b>Abertura concluída.</b> Em relação à máscara original, ${rem} pixels de ruído foram removidos; as plantas voltaram ao tamanho original.`;
+    }
+    if (i === 2) return `<b>Dilatação concluída</b> (${sinal} pixels): ${elemF === "vertical9" ? "as plantas cresceram 4 px para cima e para baixo, e os vãos de até 8 px ao longo das linhas fecharam." : "as plantas cresceram em todas as direções, inclusive para os lados."} A erosão a seguir devolve a largura original.`;
+    const rel = brancos(e.saida) - brancos(etapas[2].entrada);
+    return elemF === "vertical9"
+      ? `<b>Fechamento concluído</b> (+${rel} pixels em relação à abertura): cada linha virou uma faixa contínua e as linhas vizinhas continuam separadas. Vãos de 10 px ou mais (as falhas) continuam abertos.`
+      : `<b>Fechamento com disco concluído</b> (+${rel} pixels em relação à abertura): o disco também preencheu espaços <b>para os lados</b> e uniu a linha às plantas vizinhas. Com as linhas a ~20 px uma da outra, isso funde linhas vizinhas; é por isso que o pipeline usa o elemento vertical.`;
+  }
+
+  // ---------- animação ----------
+  function pixelsPorSegundo() {
+    const v = +document.getElementById("velocidade").value;   // 0..100 em escala logarítmica: 2 a 3000 px/s
+    return 2 * Math.pow(1500, v / 100);
+  }
+  function quadro(t) {
+    if (!rodando) return;
+    if (!ultimoTempo) ultimoTempo = t;
+    acumulado += (t - ultimoTempo) / 1000 * pixelsPorSegundo();
+    ultimoTempo = t;
+    const passos = Math.floor(acumulado);
+    if (passos > 0) { acumulado -= passos; pos = Math.min(pos + passos, W * H); desenharTudo(); }
+    if (pos >= W * H) { rodando = false; desenharTudo(); return; }
+    requestAnimationFrame(quadro);
+  }
+  function play() {
+    if (pos >= W * H) {             // etapa concluída: segue para a próxima
+      if (etapaAtual < 3) { irEtapa(etapaAtual + 1); } else return;
+    }
+    rodando = !rodando; ultimoTempo = 0; acumulado = 0;
+    if (rodando) requestAnimationFrame(quadro);
+    desenharTudo();
+  }
+  function parar() { rodando = false; }
+  let vendoResumo = false;
+  function irEtapa(i) {
+    parar(); mostrarResumo(false); etapaAtual = i; pos = 0; desenharTudo();
+  }
+
+  document.querySelectorAll(".etapa").forEach(b => b.addEventListener("click", () => irEtapa(+b.dataset.etapa)));
+  document.getElementById("btnPlay").addEventListener("click", play);
+  document.getElementById("btnPasso").addEventListener("click", () => { parar(); pos = Math.min(pos + 1, W * H); desenharTudo(); });
+  document.getElementById("btnLinha").addEventListener("click", () => { parar(); pos = Math.min((Math.floor(pos / W) + 1) * W, W * H); desenharTudo(); });
+  document.getElementById("btnFim").addEventListener("click", () => { parar(); pos = W * H; desenharTudo(); });
+  document.getElementById("btnRecomecar").addEventListener("click", () => { parar(); pos = 0; desenharTudo(); });
+  document.getElementById("chkFoto").addEventListener("change", () => { desenharTudo(); desenharResumo(); });
+  document.getElementById("chkMudancas").addEventListener("change", desenharTudo);
+  document.querySelectorAll("[data-elem]").forEach(b => b.addEventListener("click", () => {
+    elemF = b.dataset.elem;
+    document.querySelectorAll("[data-elem]").forEach(o => o.classList.toggle("sel", o === b));
+    document.querySelectorAll(".nomeF").forEach(s => s.textContent = NOMES[elemF]);
+    montarEtapas();
+    if (etapaAtual >= 2) { parar(); pos = 0; }
+    desenharTudo(); desenharResumo();
+  }));
+  document.addEventListener("keydown", ev => {
+    if (ev.target.tagName === "INPUT" && ev.target.type === "range") return;
+    if (ev.key === " ") { ev.preventDefault(); play(); }
+    else if (ev.key === "ArrowRight") { parar(); pos = Math.min(pos + 1, W * H); desenharTudo(); }
+  });
+
+  // ---------- vista "lado a lado" ----------
+  function desenharResumo() {
+    const g = document.getElementById("gradeResumo");
+    const e1 = aplicar(MASCARA, K.disco3, "erode"), ab = aplicar(e1, K.disco3, "dilate");
+    const fv = aplicar(aplicar(ab, K.vertical9, "dilate"), K.vertical9, "erode");
+    const fd = aplicar(aplicar(ab, K.disco13, "dilate"), K.disco13, "erode");
+    const itens = [
+      [MASCARA, "Máscara " + D.origem.mascara, `${brancos(MASCARA)} pixels brancos, com ruído e plantas separadas.`, null],
+      [ab, "Abertura (disco 3 × 3)", `${brancos(MASCARA) - brancos(ab)} pixels de ruído removidos.`, MASCARA],
+      [fv, "Fechamento vertical 1 × 9", `+${brancos(fv) - brancos(ab)} pixels: as plantas de cada linha emendadas; linhas separadas.`, ab],
+      [fd, "Fechamento com disco 13 × 13", `+${brancos(fd) - brancos(ab)} pixels: o disco também cresce para os lados e une a linha às plantas vizinhas.`, ab],
+    ];
+    g.innerHTML = "";
+    const c = Math.max(3, Math.min(7, Math.floor(Math.min((Math.min(window.innerWidth, 1280) - 120) / (4 * W), (window.innerHeight - 300) / H))));
+    for (const [img, titulo, texto, antes] of itens) {
+      const fig = document.createElement("figure");
+      const cv = document.createElement("canvas");
+      const dpr = window.devicePixelRatio || 1;
+      cv.width = W * c * dpr; cv.height = H * c * dpr; cv.style.width = W * c + "px"; cv.style.height = H * c + "px";
+      const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const salva = cel; cel = c; pintarImagem(ctx, img, { antes }); cel = salva;
+      cv.setAttribute("role", "img"); cv.setAttribute("aria-label", titulo);
+      const cap = document.createElement("figcaption");
+      cap.innerHTML = `<b>${titulo}</b>${texto}`;
+      fig.append(cv, cap); g.append(fig);
+    }
+  }
+  function mostrarResumo(sim) {
+    vendoResumo = sim;
+    document.getElementById("vistaResumo").classList.toggle("visivel", sim);
+    document.getElementById("vistaPasso").style.display = sim ? "none" : "";
+    document.getElementById("btnResumo").classList.toggle("ativa", sim);
+    if (sim) { parar(); desenharResumo(); }
+    document.querySelectorAll(".etapa").forEach(b => b.classList.toggle("ativa", +b.dataset.etapa === etapaAtual && !sim));
+  }
+  document.getElementById("btnResumo").addEventListener("click", () => mostrarResumo(!vendoResumo));
+
+  document.getElementById("notaFinal").textContent =
+    `Recorte real da máscara do pipeline (imagem ${D.origem.imagem}, máscara ${D.origem.mascara}, a configuração escolhida). As contas seguem a convenção do OpenCV: ` +
+    "pixels fora da imagem não influenciam o resultado. O resultado final foi conferido pixel a pixel com cv2.morphologyEx.";
+
+  window.addEventListener("resize", () => { dimensionar(); if (vendoResumo) desenharResumo(); });
+  dimensionar();
+})();
+</script>
+</body>
+</html>
